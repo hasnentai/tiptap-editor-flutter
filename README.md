@@ -6,16 +6,6 @@
 
 https://tiptap.dev/  
 
-## 📋 Table of Contents
-
-1. [Overview](#overview)
-2. [Architecture](#architecture)
-3. [Tiptap Editor - Headless Approach](#tiptap-editor---headless-approach)
-4. [Flutter Toolbar](#flutter-toolbar)
-6. [HTML File Setup](#html-file-setup)
-7. [Flutter Widget Implementation](#flutter-widget-implementation)
-8. [Usage Examples](#usage-examples)
-9. [Advanced Features](#advanced-features)
 
 ---
 
