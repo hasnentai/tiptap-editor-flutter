@@ -76,49 +76,57 @@ class _HomePageWidgetState extends State<HomePageWidget> {
         ),
         body: SafeArea(
           top: true,
-          child: Column(
-            mainAxisSize: MainAxisSize.max,
-            children: [
-              Container(
-                width: MediaQuery.sizeOf(context).width * 1.0,
-                height: 500.0,
-                child: custom_widgets.QuillEditor(
+          child: SingleChildScrollView(
+
+            child: Column(
+              mainAxisSize: MainAxisSize.max,
+              children: [
+                Container(
                   width: MediaQuery.sizeOf(context).width * 1.0,
                   height: 500.0,
-                  onMessageReceived: (message) async {
-                    _model.htmlString = message;
-                    safeSetState(() {});
-                  },
+                  child: custom_widgets.QuillEditor(
+                    width: MediaQuery.sizeOf(context).width * 1.0,
+                    height: 500.0,
+                    onMessageReceived: (message) async {
+                      _model.htmlString = message;
+                      safeSetState(() {});
+                    },
+                  ),
                 ),
-              ),
-              Text(
-                'Preview',
-                style: FlutterFlowTheme.of(context).bodyMedium.override(
-                      font: GoogleFonts.inter(
+                Text(
+                  'Preview',
+                  style: FlutterFlowTheme.of(context).bodyMedium.override(
+                        font: GoogleFonts.inter(
+                          fontWeight:
+                              FlutterFlowTheme.of(context).bodyMedium.fontWeight,
+                          fontStyle:
+                              FlutterFlowTheme.of(context).bodyMedium.fontStyle,
+                        ),
+                        letterSpacing: 0.0,
                         fontWeight:
                             FlutterFlowTheme.of(context).bodyMedium.fontWeight,
                         fontStyle:
                             FlutterFlowTheme.of(context).bodyMedium.fontStyle,
                       ),
-                      letterSpacing: 0.0,
-                      fontWeight:
-                          FlutterFlowTheme.of(context).bodyMedium.fontWeight,
-                      fontStyle:
-                          FlutterFlowTheme.of(context).bodyMedium.fontStyle,
-                    ),
-              ),
-              Container(
-                width: MediaQuery.sizeOf(context).width * 1.0,
-                height: 300.0,
-                child: custom_widgets.QuillEditor(
+                ),
+                Container(
                   width: MediaQuery.sizeOf(context).width * 1.0,
                   height: 300.0,
-                  realOnly: true,
-                  htmlString: _model.htmlString,
-                  onMessageReceived: (message) async {},
+                  child: custom_widgets.QuillEditor(
+                    width: MediaQuery.sizeOf(context).width * 1.0,
+                    height: 300.0,
+                    realOnly: true,
+                    htmlString: _model.htmlString,
+                    onMessageReceived: (message) async {},
+                  ),
                 ),
-              ),
-            ],
+                Container(
+                  height: 400,
+                  color: Colors.red,
+                  width: MediaQuery.sizeOf(context).width * 1.0,
+                )
+              ],
+            ),
           ),
         ),
       ),

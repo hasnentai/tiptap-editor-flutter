@@ -1,0 +1,2148 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tiptap Editor</title>
+
+    <style>
+             :root {
+    --white: #fff;
+    --black: #2e2b29;
+    --black-contrast: #110f0e;
+    --gray-1: rgba(61, 37, 20, .05);
+    --gray-2: rgba(61, 37, 20, .08);
+    --gray-3: rgba(61, 37, 20, .12);
+    --gray-4: rgba(53, 38, 28, .3);
+    --gray-5: rgba(28, 25, 23, .6);
+    --green: #22c55e;
+    --purple: #6a00f5;
+    --purple-contrast: #5800cc;
+    --purple-light: rgba(88, 5, 255, .05);
+    --yellow-contrast: #facc15;
+    --yellow: rgba(250, 204, 21, .4);
+    --yellow-light: #fffae5;
+    --red: #ff5c33;
+    --red-light: #ffebe5;
+    --shadow: 0px 12px 33px 0px rgba(0, 0, 0, .06), 0px 3.618px 9.949px 0px rgba(0, 0, 0, .04);
+}
+        
+        .tiptap {
+            :first-child {
+                margin-top: 0;
+            }
+
+            blockquote {
+                border-left: 3px solid var(--gray-3);
+                margin: 1.5rem 0;
+                padding-left: 1rem;
+            }
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Make iframe transparent to pointer events when editor has no overflow */
+        body.no-overflow {
+            pointer-events: none;
+        }
+        
+        body.no-overflow #editor {
+            pointer-events: auto;
+        }
+
+
+        .ProseMirror {
+            min-height: 300px;
+            outline: none;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+
+
+        /* Table styles */
+        .ProseMirror table {
+            border-collapse: collapse;
+            table-layout: fixed;
+            width: 100%;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .ProseMirror table td,
+        .ProseMirror table th {
+            min-width: 1em;
+            border: 1px solid #ced4da;
+            padding: 3px 5px;
+            vertical-align: top;
+            box-sizing: border-box;
+            position: relative;
+            cursor: text;
+            outline: none;
+        }
+
+        .ProseMirror table td:focus:not(.selectedCell):not(.active-cell),
+        .ProseMirror table th:focus:not(.selectedCell):not(.active-cell) {
+            outline: 2px solid #0066cc;
+            outline-offset: -2px;
+        }
+        
+        /* Active cells with focus should show active styling */
+        .ProseMirror table td.active-cell:focus,
+        .ProseMirror table th.active-cell:focus {
+            background-color: #e3f2fd !important;
+            outline: 1px solid #64b5f6 !important;
+            outline-offset: -1px !important;
+        }
+
+        .ProseMirror table th {
+            font-weight: bold;
+            text-align: left;
+            background-color: #f1f3f4;
+        }
+
+        .ProseMirror table .selectedCell:after {
+            z-index: 2;
+            position: absolute;
+            content: "";
+            left: 0;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            background: rgba(200, 200, 255, 0.4);
+            pointer-events: none;
+        }
+
+        /* Ensure background colors show through selection and add light blue border */
+        .ProseMirror table .selectedCell,
+        .ProseMirror table td.ProseMirror-selectednode,
+        .ProseMirror table th.ProseMirror-selectednode {
+            /* Use both outline and box-shadow for maximum visibility */
+            outline: 2px solid #2196F3 !important; /* Light blue border for selected cells - brighter blue */
+            outline-offset: -2px !important; /* Make outline align with cell border */
+            box-shadow: 0 0 0 2px #2196F3 !important; /* Additional blue border effect */
+            background-color: inherit !important;
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* Override focus outline for selected cells */
+        .ProseMirror table .selectedCell:focus,
+        .ProseMirror table td.ProseMirror-selectednode:focus,
+        .ProseMirror table th.ProseMirror-selectednode:focus {
+            outline: 2px solid #2196F3 !important; /* Light blue border for selected cells */
+            outline-offset: -2px !important;
+            box-shadow: 0 0 0 2px #2196F3 !important;
+        }
+        
+        /* Also add border directly to cells in selection range using ProseMirror decorations */
+        .ProseMirror table td[data-selected="true"],
+        .ProseMirror table th[data-selected="true"] {
+            outline: 2px solid #2196F3 !important;
+            outline-offset: -2px !important;
+            box-shadow: 0 0 0 2px #2196F3 !important;
+        }
+
+        /* Active cell highlighting - when cursor is in a cell */
+        .ProseMirror table td.active-cell,
+        .ProseMirror table th.active-cell,
+        .ProseMirror table td[data-active="true"],
+        .ProseMirror table th[data-active="true"] {
+            background-color: #e3f2fd !important; /* Light blue background */
+            outline: 1px solid #64b5f6 !important; /* Light blue border */
+            outline-offset: -1px !important;
+        }
+
+        /* Active cell should still show selection border if selected */
+        .ProseMirror table .selectedCell.active-cell,
+        .ProseMirror table [data-selected="true"][data-active="true"] {
+            background-color: #e3f2fd !important; /* Light blue background */
+            outline: 2px solid #2196F3 !important; /* Keep selection border */
+            outline-offset: -2px !important;
+            box-shadow: 0 0 0 2px #2196F3 !important;
+        }
+
+        .ProseMirror table .column-resize-handle {
+            background-color: var(--purple);
+            bottom: -2px;
+            pointer-events: none;
+            position: absolute;
+            right: -2px;
+            top: 0;
+            width: 4px;
+        }
+
+        .ProseMirror table p {
+            margin: 0;
+        }
+
+        .resize-cursor {
+            cursor: ew-resize;
+            cursor: col-resize;
+        }
+
+        /* Notion-style table controls */
+        .table-wrapper {
+            position: relative;
+            display: inline-block;
+            pointer-events: auto;
+        }
+
+        .table-wrapper table {
+            pointer-events: auto;
+        }
+
+        .table-add-control {
+            position: absolute;
+            background: #37352f;
+            color: white;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: bold;
+            z-index: 10000;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .table-add-control:hover {
+            background: #2b2926;
+        }
+
+        .table-add-column {
+            width: 24px;
+            height: 100%;
+            right: -30px;
+            top: 0;
+        }
+
+        .table-add-row {
+            width: 100%;
+            height: 24px;
+            bottom: -30px;
+            left: 0;
+        }
+
+        .table-wrapper:hover .table-add-control {
+            display: flex;
+        }
+
+
+
+        /* Context menu for tables */
+        .table-context-menu {
+            position: fixed !important;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            z-index: 100000;
+            min-width: 180px;
+            max-width: 220px;
+            display: none;
+            max-height: 400px;
+            /* Initial value, will be dynamically updated */
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        /* Custom scrollbar for context menu */
+        .table-context-menu::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .table-context-menu::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .table-context-menu::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+        .table-context-menu::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        .table-context-menu-item {
+            padding: 8px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .table-context-menu-item:hover {
+            background-color: #f5f5f5;
+        }
+
+        .table-context-menu-item.danger {
+            color: #dc3545;
+        }
+
+        .table-context-menu-item.danger:hover {
+            background-color: #fff5f5;
+        }
+
+        .table-context-menu-item.disabled {
+            opacity: 0.4;
+            pointer-events: none;
+            cursor: not-allowed;
+        }
+
+        .color-picker-item {
+            width: 28px;
+            height: 28px;
+            border-radius: 3px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .color-picker-item:hover {
+            transform: scale(1.1);
+            border-color: #999;
+            z-index: 10;
+            position: relative;
+        }
+
+        .color-picker-item.selected {
+            border-color: #333;
+            border-width: 3px;
+        }
+
+        /* Submenu styles */
+        .table-context-submenu {
+            position: fixed !important;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            z-index: 100001;
+            max-height: 280px;
+            /* display is controlled by JavaScript */
+        }
+
+        /* Scrollable color picker area */
+        .table-context-submenu>div:last-child {
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        /* Custom scrollbar for submenu */
+        .table-context-submenu>div:last-child::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .table-context-submenu>div:last-child::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .table-context-submenu>div:last-child::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+        .table-context-submenu>div:last-child::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        .table-context-menu-item.submenu-trigger:hover {
+            background-color: #f5f5f5;
+        }
+
+        /* JavaScript handles submenu display */
+
+        /* Remove the old column-add styles */
+
+        /* List styles */
+        .ProseMirror ul,
+        .ProseMirror ol {
+            padding-left: 1.5rem;
+        }
+
+        .ProseMirror li {
+            margin: 0.25rem 0;
+        }
+
+        .ProseMirror ul li {
+            list-style-type: disc;
+        }
+
+        .ProseMirror ol li {
+            list-style-type: decimal;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="editor" class="ProseMirror"></div>
+
+    <!-- Context menu for table actions -->
+    <div id="tableContextMenu" class="table-context-menu">
+        <div id="menuHeader"
+            style="padding: 8px 16px; background: #f5f5f5; border-bottom: 1px solid #ddd; font-size: 12px; color: #666;">
+            Table Actions
+        </div>
+        <div class="table-context-menu-item" data-action="addColumnBefore">
+            <span>➕</span> Add Column Before
+        </div>
+        <div class="table-context-menu-item" data-action="addColumnAfter">
+            <span>➕</span> Add Column After
+        </div>
+        <div class="table-context-menu-item danger" data-action="deleteColumn">
+            <span>➖</span> Delete Column
+        </div>
+        <div style="border-top: 1px solid #eee; margin: 4px 0;"></div>
+        <div class="table-context-menu-item" data-action="addRowBefore">
+            <span>➕</span> Add Row Before
+        </div>
+        <div class="table-context-menu-item" data-action="addRowAfter">
+            <span>➕</span> Add Row After
+        </div>
+        <div class="table-context-menu-item danger" data-action="deleteRow">
+            <span>➖</span> Delete Row
+        </div>
+        <div style="border-top: 1px solid #eee; margin: 4px 0;"></div>
+        <div class="table-context-menu-item danger" data-action="deleteTable">
+            <span>🗑️</span> Delete Table
+        </div>
+        <div style="border-top: 1px solid #eee; margin: 4px 0;"></div>
+        <div class="table-context-menu-item" data-action="mergeCells">
+            <span>🔗</span> Merge Cells
+        </div>
+        <div class="table-context-menu-item" data-action="splitCell">
+            <span>✂️</span> Split Cell
+        </div>
+        <div class="table-context-menu-item" data-action="toggleHeader">
+            <span>📋</span> Toggle Header Cell
+        </div>
+        <div style="border-top: 1px solid #eee; margin: 4px 0;"></div>
+        <div class="table-context-menu-item submenu-trigger" data-submenu="font-color"
+            style="position: relative;">
+            <span>✏️</span> Font Color
+            <span style="margin-left: auto;">▶</span>
+        </div>
+        <div class="table-context-menu-item submenu-trigger" data-submenu="background-color"
+            style="position: relative;">
+            <span>🎨</span> Cell Background Color
+            <span style="margin-left: auto;">▶</span>
+        </div>
+    </div>
+
+    <!-- Color submenu -->
+    <div id="background-color-submenu" class="table-context-submenu">
+        <div
+            style="padding: 8px 16px; background: #f5f5f5; border-bottom: 1px solid #ddd; font-size: 12px; color: #666; font-weight: 500;">
+            Background Color
+        </div>
+        <div
+            style="display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; max-height: 200px; overflow-y: auto; width: 200px;">
+            <div class="color-picker-item" data-color="transparent" style="background: #fff; border: 2px solid #ddd;"
+                title="No fill">
+                <span style="color: #333; font-size: 10px;">None</span>
+            </div>
+            <div class="color-picker-item" data-color="#ffffff" style="background: #ffffff;" title="White"></div>
+            <div class="color-picker-item" data-color="#f8f9fa" style="background: #f8f9fa;" title="Gray 1"></div>
+            <div class="color-picker-item" data-color="#e9ecef" style="background: #e9ecef;" title="Gray 2"></div>
+            <div class="color-picker-item" data-color="#dee2e6" style="background: #dee2e6;" title="Gray 3"></div>
+            <div class="color-picker-item" data-color="#c6e48b" style="background: #c6e48b;" title="Green 1"></div>
+            <div class="color-picker-item" data-color="#7bc96f" style="background: #7bc96f;" title="Green 2"></div>
+            <div class="color-picker-item" data-color="#239a3b" style="background: #239a3b;" title="Green 3"></div>
+            <div class="color-picker-item" data-color="#a8e6cf" style="background: #a8e6cf;" title="Teal 1"></div>
+            <div class="color-picker-item" data-color="#4ecdc4" style="background: #4ecdc4;" title="Teal 2"></div>
+            <div class="color-picker-item" data-color="#44a08d" style="background: #44a08d;" title="Teal 3"></div>
+            <div class="color-picker-item" data-color="#ffeaa7" style="background: #ffeaa7;" title="Yellow 1"></div>
+            <div class="color-picker-item" data-color="#fdcb6e" style="background: #fdcb6e;" title="Yellow 2"></div>
+            <div class="color-picker-item" data-color="#e17055" style="background: #e17055;" title="Orange"></div>
+            <div class="color-picker-item" data-color="#fab1a0" style="background: #fab1a0;" title="Orange 2"></div>
+            <div class="color-picker-item" data-color="#ff7675" style="background: #ff7675;" title="Red"></div>
+            <div class="color-picker-item" data-color="#fd79a8" style="background: #fd79a8;" title="Pink"></div>
+            <div class="color-picker-item" data-color="#e056fd" style="background: #e056fd;" title="Purple"></div>
+            <div class="color-picker-item" data-color="#a29bfe" style="background: #a29bfe;" title="Indigo"></div>
+            <div class="color-picker-item" data-color="#74b9ff" style="background: #74b9ff;" title="Blue 1"></div>
+            <div class="color-picker-item" data-color="#0984e3" style="background: #0984e3;" title="Blue 2"></div>
+            <div class="color-picker-item" data-color="#2d3436" style="background: #2d3436;" title="Charcoal"></div>
+        </div>
+    </div>
+
+    <!-- Font color submenu -->
+    <div id="font-color-submenu" class="table-context-submenu">
+        <div
+            style="padding: 8px 16px; background: #f5f5f5; border-bottom: 1px solid #ddd; font-size: 12px; color: #666; font-weight: 500;">
+            Font Color
+        </div>
+        <div
+            style="display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; max-height: 200px; overflow-y: auto; width: 200px;">
+            <div class="color-picker-item" data-color="#000000" style="background: #000000;" title="Black"></div>
+            <div class="color-picker-item" data-color="#2d3436" style="background: #2d3436;" title="Charcoal"></div>
+            <div class="color-picker-item" data-color="#636e72" style="background: #636e72;" title="Gray"></div>
+            <div class="color-picker-item" data-color="#b2bec3" style="background: #b2bec3;" title="Light Gray"></div>
+            <div class="color-picker-item" data-color="#ffffff" style="background: #ffffff; border: 2px solid #ddd;" title="White">
+                <span style="color: #333; font-size: 10px;">W</span>
+            </div>
+            <div class="color-picker-item" data-color="#c6e48b" style="background: #c6e48b;" title="Green 1"></div>
+            <div class="color-picker-item" data-color="#7bc96f" style="background: #7bc96f;" title="Green 2"></div>
+            <div class="color-picker-item" data-color="#239a3b" style="background: #239a3b;" title="Green 3"></div>
+            <div class="color-picker-item" data-color="#a8e6cf" style="background: #a8e6cf;" title="Teal 1"></div>
+            <div class="color-picker-item" data-color="#4ecdc4" style="background: #4ecdc4;" title="Teal 2"></div>
+            <div class="color-picker-item" data-color="#44a08d" style="background: #44a08d;" title="Teal 3"></div>
+            <div class="color-picker-item" data-color="#ffeaa7" style="background: #ffeaa7;" title="Yellow 1"></div>
+            <div class="color-picker-item" data-color="#fdcb6e" style="background: #fdcb6e;" title="Yellow 2"></div>
+            <div class="color-picker-item" data-color="#e17055" style="background: #e17055;" title="Orange"></div>
+            <div class="color-picker-item" data-color="#fab1a0" style="background: #fab1a0;" title="Orange 2"></div>
+            <div class="color-picker-item" data-color="#ff7675" style="background: #ff7675;" title="Red"></div>
+            <div class="color-picker-item" data-color="#fd79a8" style="background: #fd79a8;" title="Pink"></div>
+            <div class="color-picker-item" data-color="#e056fd" style="background: #e056fd;" title="Purple"></div>
+            <div class="color-picker-item" data-color="#a29bfe" style="background: #a29bfe;" title="Indigo"></div>
+            <div class="color-picker-item" data-color="#74b9ff" style="background: #74b9ff;" title="Blue 1"></div>
+            <div class="color-picker-item" data-color="#0984e3" style="background: #0984e3;" title="Blue 2"></div>
+            <div class="color-picker-item" data-color="#6c5ce7" style="background: #6c5ce7;" title="Deep Blue"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Get the target origin for postMessage (use current origin for same-origin communication)
+        // For production, you can specify a specific origin: const TARGET_ORIGIN = 'https://yourdomain.com';
+        // For same-origin, use window.location.origin (recommended for security)
+        const TARGET_ORIGIN = window.location.origin;
+        
+        import { Editor } from 'https://esm.sh/@tiptap/core'
+        import StarterKit from 'https://esm.sh/@tiptap/starter-kit@2.1.13'
+        import Underline from 'https://esm.sh/@tiptap/extension-underline@2.1.13'
+        import TextStyle from 'https://esm.sh/@tiptap/extension-text-style@2.1.13'
+        import Color from 'https://esm.sh/@tiptap/extension-color@2.1.13'
+        import FontSize from 'https://esm.sh/@tiptap/extension-font-size'
+        import Table from 'https://esm.sh/@tiptap/extension-table@2.1.13'
+        import TableRow from 'https://esm.sh/@tiptap/extension-table-row@2.1.13'
+        import TableCell from 'https://esm.sh/@tiptap/extension-table-cell@2.1.13'
+        import TableHeader from 'https://esm.sh/@tiptap/extension-table-header@2.1.13'
+
+        let editor;
+
+        // Initialize Tiptap editor
+        editor = new Editor({
+            element: document.querySelector('#editor'),
+            extensions: [
+                StarterKit,
+                Underline,
+                TextStyle,
+                Color,
+                FontSize,
+                Table.configure({
+                    resizable: true,
+                    HTMLAttributes: {
+                        style: 'width: 100%;',
+                    },
+                }),
+                TableRow,
+                TableHeader.extend({
+                    addAttributes() {
+                        return {
+                            ...this.parent?.(),
+                            backgroundColor: {
+                                default: null,
+                                parseHTML: element => element.style.backgroundColor || null,
+                                renderHTML: attributes => {
+                                    if (!attributes.backgroundColor) {
+                                        return {};
+                                    }
+                                    return {
+                                        style: `background-color: ${attributes.backgroundColor}`,
+                                    };
+                                },
+                            },
+                        };
+                    },
+                }),
+                TableCell.extend({
+                    addAttributes() {
+                        return {
+                            ...this.parent?.(),
+                            backgroundColor: {
+                                default: null,
+                                parseHTML: element => element.style.backgroundColor || null,
+                                renderHTML: attributes => {
+                                    if (!attributes.backgroundColor) {
+                                        return {};
+                                    }
+                                    return {
+                                        style: `background-color: ${attributes.backgroundColor}`,
+                                    };
+                                },
+                            },
+                        };
+                    },
+                }),
+            ],
+            content: '',
+            onUpdate: ({ editor }) => {
+                // Debounce content updates to avoid interfering with typing
+                debounceContentUpdate();
+                // Also send selection update when content changes
+                sendSelectionToFlutter();
+                // Update selected cells
+                setTimeout(() => updateSelectedCells(editor), 10);
+            },
+            onSelectionUpdate: ({ editor }) => {
+                sendSelectionToFlutter();
+                // Update selectedCell class on cells based on selection
+                setTimeout(() => updateSelectedCells(editor), 10);
+            },
+        });
+
+        // Function to update selectedCell class and active-cell class based on editor selection
+        function updateSelectedCells(editor) {
+            // Remove selectedCell class, active-cell class, and data attributes from all cells first
+            const allCells = document.querySelectorAll('#editor table td, #editor table th');
+            allCells.forEach(cell => {
+                cell.classList.remove('selectedCell', 'active-cell');
+                cell.removeAttribute('data-selected');
+                cell.removeAttribute('data-active');
+            });
+
+            // Check if there's a cell selection
+            const { state } = editor;
+            const { selection } = state;
+
+            // Tiptap uses CellSelection when multiple cells are selected
+            if (selection.$anchor && selection.$anchor.node()) {
+                const $anchor = selection.$anchor;
+                let $head = selection.$head;
+
+                // Try to get cell selection range
+                let anchorCell = null;
+                let headCell = null;
+
+                // Walk up the DOM to find table cells
+                let node = $anchor.node();
+                let pos = $anchor.pos;
+
+                // Check if we're in a table
+                if (node && (node.type.name === 'tableCell' || node.type.name === 'tableHeader')) {
+                    // Find the actual DOM element for this cell
+                    const view = editor.view;
+                    const cellDOM = view.nodeDOM(pos);
+                    if (cellDOM && (cellDOM.tagName === 'TD' || cellDOM.tagName === 'TH')) {
+                        anchorCell = cellDOM;
+                    }
+                }
+
+                // Also check selection.$head
+                if (selection.$head) {
+                    node = selection.$head.node();
+                    pos = selection.$head.pos;
+                    if (node && (node.type.name === 'tableCell' || node.type.name === 'tableHeader')) {
+                        const view = editor.view;
+                        const cellDOM = view.nodeDOM(pos);
+                        if (cellDOM && (cellDOM.tagName === 'TD' || cellDOM.tagName === 'TH')) {
+                            headCell = cellDOM;
+                        }
+                    }
+                }
+
+                // If we found cells, add selectedCell class and data-selected attribute
+                if (anchorCell) {
+                    anchorCell.classList.add('selectedCell');
+                    anchorCell.setAttribute('data-selected', 'true');
+                    console.log('Added selectedCell class to anchor cell');
+                }
+                if (headCell && headCell !== anchorCell) {
+                    headCell.classList.add('selectedCell');
+                    headCell.setAttribute('data-selected', 'true');
+                    console.log('Added selectedCell class to head cell');
+                }
+
+                // Handle cell range selection (multiple cells)
+                // Check if selection is a CellSelection (has forEachCell method)
+                if (selection.forEachCell && typeof selection.forEachCell === 'function') {
+                    try {
+                        selection.forEachCell((node, pos) => {
+                            try {
+                                const domAtPos = view.domAtPos(pos);
+                                if (domAtPos && domAtPos.node) {
+                                    const cell = domAtPos.node.closest('td, th');
+                                    if (cell) {
+                                        cell.classList.add('selectedCell');
+                                        cell.setAttribute('data-selected', 'true');
+                                    }
+                                }
+                            } catch (e) {
+                                // Try alternative method
+                                try {
+                                    const cellDOM = view.nodeDOM(pos);
+                                    if (cellDOM && (cellDOM.tagName === 'TD' || cellDOM.tagName === 'TH')) {
+                                        cellDOM.classList.add('selectedCell');
+                                        cellDOM.setAttribute('data-selected', 'true');
+                                    }
+                                } catch (e2) {
+                                    console.log('Could not find cell DOM for pos', pos);
+                                }
+                            }
+                        });
+                    } catch (e) {
+                        console.log('Error iterating cell selection:', e);
+                    }
+                }
+            }
+
+            // Alternative approach: check all cells and see if they're in the selection range
+            const selectionFrom = selection.from;
+            const selectionTo = selection.to;
+
+            allCells.forEach(cell => {
+                const cellStart = editor.view.posAtDOM(cell, 0);
+                const cellEnd = editor.view.posAtDOM(cell, -1);
+                
+                // Check if cell is within selection range
+                if (cellStart !== null && cellEnd !== null) {
+                    if ((cellStart >= selectionFrom && cellStart <= selectionTo) ||
+                        (cellEnd >= selectionFrom && cellEnd <= selectionTo) ||
+                        (cellStart <= selectionFrom && cellEnd >= selectionTo)) {
+                        cell.classList.add('selectedCell');
+                        cell.setAttribute('data-selected', 'true');
+                    }
+                }
+            });
+
+            // Find and mark the active cell (where cursor is positioned)
+            try {
+                const view = editor.view;
+                const { selection } = state;
+                
+                let activeCell = null;
+                
+                // Method 1: Use document.activeElement to find focused element in table
+                const activeElement = document.activeElement;
+                if (activeElement && activeElement.closest) {
+                    const editorRoot = document.querySelector('#editor');
+                    if (editorRoot && editorRoot.contains(activeElement)) {
+                        activeCell = activeElement.closest('td, th');
+                    }
+                }
+                
+                // Method 2: Use selection position to find the cell
+                if (!activeCell) {
+                    try {
+                        const cursorPos = selection.$anchor.pos;
+                        const domAtCursor = view.domAtPos(cursorPos);
+                        
+                        if (domAtCursor && domAtCursor.node) {
+                            // Walk up the DOM tree to find the table cell
+                            let node = domAtCursor.node;
+                            
+                            // If node is a text node, get its parent
+                            if (node.nodeType === 3) { // TEXT_NODE
+                                node = node.parentElement;
+                            }
+                            
+                            // Walk up to find td or th
+                            while (node && node !== view.dom && node !== document.body) {
+                                if (node.tagName === 'TD' || node.tagName === 'TH') {
+                                    activeCell = node;
+                                    break;
+                                }
+                                node = node.parentElement;
+                            }
+                            
+                            // Alternative: use closest if available
+                            if (!activeCell && domAtCursor.node.nodeType === 1) { // ELEMENT_NODE
+                                activeCell = domAtCursor.node.closest('td, th');
+                            } else if (!activeCell && domAtCursor.node.parentElement) {
+                                activeCell = domAtCursor.node.parentElement.closest('td, th');
+                            }
+                        }
+                    } catch (e) {
+                        console.log('Error finding cell from cursor pos:', e);
+                    }
+                }
+                
+                // Method 3: Check if we're in a table by walking up the ProseMirror node tree
+                if (!activeCell) {
+                    const $anchor = selection.$anchor;
+                    let depth = $anchor.depth;
+                    
+                    while (depth > 0) {
+                        const node = $anchor.node(depth);
+                        if (node && (node.type.name === 'tableCell' || node.type.name === 'tableHeader')) {
+                            try {
+                                const cellStartPos = $anchor.start(depth) - 1;
+                                const domAtPos = view.domAtPos(cellStartPos);
+                                if (domAtPos && domAtPos.node) {
+                                    activeCell = domAtPos.node.closest('td, th');
+                                    if (!activeCell && domAtPos.node.parentElement) {
+                                        activeCell = domAtPos.node.parentElement.closest('td, th');
+                                    }
+                                }
+                            } catch (e) {
+                                // Ignore errors
+                            }
+                            break;
+                        }
+                        depth--;
+                    }
+                }
+                
+                // Mark the active cell
+                if (activeCell) {
+                    activeCell.classList.add('active-cell');
+                    activeCell.setAttribute('data-active', 'true');
+                    console.log('Marked active cell');
+                }
+            } catch (error) {
+                console.log('Error updating active cell:', error);
+            }
+        }
+
+        let processedTables = new WeakSet();
+        function addNotionStyleControls() {
+            const tables = document.querySelectorAll('#editor table');
+            
+            let addedControls = false;
+            tables.forEach((table) => {
+                // Skip if we've already processed this table
+                if (processedTables.has(table)) {
+                    return;
+                }
+
+                // Only wrap if not already wrapped
+                let wrapper = table.parentElement;
+                const isWrapped = wrapper && wrapper.classList.contains('table-wrapper');
+
+                if (!isWrapped) {
+                    wrapper = document.createElement('div');
+                    wrapper.className = 'table-wrapper';
+                    table.parentNode.insertBefore(wrapper, table);
+                    wrapper.appendChild(table);
+                }
+
+                // Skip if controls already exist
+                if (isWrapped && wrapper.querySelector('.table-add-control')) {
+                    processedTables.add(table);
+                    return;
+                }
+
+                // Add column control (on the right) - only if it doesn't exist
+                if (!wrapper.querySelector('.table-add-column')) {
+                const colControl = document.createElement('div');
+                colControl.className = 'table-add-control table-add-column';
+                colControl.innerHTML = '+';
+                    colControl.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                        e.preventDefault();
+                    editor.chain().focus().addColumnAfter().run();
+                });
+                wrapper.appendChild(colControl);
+                    addedControls = true;
+                }
+
+                // Add row control (at the bottom) - only if it doesn't exist
+                if (!wrapper.querySelector('.table-add-row')) {
+                const rowControl = document.createElement('div');
+                rowControl.className = 'table-add-control table-add-row';
+                rowControl.innerHTML = '+';
+                    rowControl.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                        e.preventDefault();
+                    editor.chain().focus().addRowAfter().run();
+                });
+                wrapper.appendChild(rowControl);
+                    addedControls = true;
+                }
+
+                // Mark this table as processed
+                processedTables.add(table);
+            });
+
+            return addedControls;
+        }
+
+        // Add controls only once on load
+        function setupTableControls() {
+            addNotionStyleControls();
+        }
+
+        // Initial setup
+        setTimeout(setupTableControls, 500);
+
+        // Also add controls when a new table is inserted via the handler
+        function checkAndAddControls() {
+            const wasAdded = addNotionStyleControls();
+            if (wasAdded) {
+                // If controls were added, briefly check once more in case of timing issues
+                setTimeout(() => addNotionStyleControls(), 100);
+            }
+        }
+
+        // Context menu functionality
+        const contextMenu = document.getElementById('tableContextMenu');
+        const colorSubmenu = document.getElementById('background-color-submenu');
+        const fontColorSubmenu = document.getElementById('font-color-submenu');
+        let currentTableElement = null;
+        let submenuTimeout;
+
+        // Initialize submenus as hidden
+        if (colorSubmenu) {
+            colorSubmenu.style.display = 'none';
+            console.log('Background color submenu initialized');
+        } else {
+            console.error('Background color submenu element not found!');
+        }
+        
+        if (fontColorSubmenu) {
+            fontColorSubmenu.style.display = 'none';
+            console.log('Font color submenu initialized');
+        } else {
+            console.error('Font color submenu element not found!');
+        }
+
+        function showContextMenu(x, y, tableElement) {
+            // Debug: Check current selection state
+            console.log('Context menu opening. Can merge:', editor.can().mergeCells());
+            console.log('Current selection:', editor.state.selection);
+            console.log('Preserved selection:', preservedSelection);
+
+            // Restore visual selection if it was lost
+            // This is especially important for th (header) cells
+            if (preservedSelection) {
+                const currentSelection = editor.state.selection;
+                const selectionLost = currentSelection.from === currentSelection.to ||
+                    currentSelection.from !== preservedSelection.from ||
+                    currentSelection.to !== preservedSelection.to;
+                
+                if (selectionLost) {
+                    console.log('Selection was lost, restoring...');
+                    // Restore selection - use chain for better compatibility with th cells
+                    editor.chain()
+                        .focus()
+                        .setTextSelection({
+                            from: preservedSelection.from,
+                            to: preservedSelection.to,
+                        })
+                        .run();
+                    
+                    // Additional restoration pass after a tiny delay for th cells
+                    // Some browsers may need a moment to properly display selection in header cells
+                    setTimeout(() => {
+                        const postRestoreSelection = editor.state.selection;
+                        if (postRestoreSelection.from !== preservedSelection.from || 
+                            postRestoreSelection.to !== preservedSelection.to) {
+                            console.log('Selection still not restored, trying again...');
+                            editor.chain()
+                                .focus()
+                                .setTextSelection({
+                                    from: preservedSelection.from,
+                                    to: preservedSelection.to,
+                                })
+                                .run();
+                        }
+                    }, 50);
+                }
+            }
+
+            // Calculate the maximum height for the menu based on editor container
+            const editorElement = document.querySelector('#editor');
+            let editorHeight = 320; // Default fallback
+
+            // Try to get the actual editor height
+            if (editorElement) {
+                editorHeight = editorElement.offsetHeight || editorElement.clientHeight;
+            }
+
+            // Get parent iframe if we're in one
+            if (window.frameElement) {
+                const iframeHeight = window.frameElement.offsetHeight || window.frameElement.clientHeight;
+                if (iframeHeight > 0) {
+                    editorHeight = iframeHeight;
+                }
+            }
+
+            // Calculate menu max height: editor height - 100px, minimum 200px
+            const menuMaxHeight = Math.max(200, editorHeight - 100);
+            const viewportHeight = window.innerHeight;
+            const viewportWidth = window.innerWidth;
+
+            console.log('Editor height:', editorHeight, 'px');
+            console.log('Menu max height:', menuMaxHeight, 'px');
+            console.log('Viewport:', viewportWidth, 'x', viewportHeight);
+
+            // Update menu item states based on current selection first
+            updateContextMenuItems();
+
+            // Get the actual menu dimensions after updating items
+            contextMenu.style.maxHeight = menuMaxHeight + 'px';
+            contextMenu.style.display = 'block';
+
+            // Force a reflow to get accurate dimensions
+            const menuRect = contextMenu.getBoundingClientRect();
+            const menuWidth = menuRect.width || 220;
+            const menuHeight = Math.min(menuRect.height || 400, menuMaxHeight);
+
+            console.log('Menu dimensions:', menuWidth, 'x', menuHeight);
+
+            // Smart positioning to keep menu within viewport
+            let finalX = x;
+            let finalY = y;
+
+            // Check if menu would overflow right edge
+            if (finalX + menuWidth > viewportWidth) {
+                finalX = viewportWidth - menuWidth - 10;
+                console.log('Adjusted X to:', finalX);
+            }
+
+            // Check if menu would overflow left edge (in case of very wide menus)
+            if (finalX < 10) {
+                finalX = 10;
+                console.log('Adjusted X to left edge');
+            }
+
+            // Check if menu would overflow bottom edge
+            const bottomPosition = finalY + menuHeight;
+            if (bottomPosition > viewportHeight) {
+                // Try to position above the click point
+                finalY = y - menuHeight;
+                // If that still overflows top, stick to top edge
+                if (finalY < 10) {
+                    finalY = 10;
+                }
+                console.log('Adjusted Y to:', finalY, 'to avoid bottom overflow');
+            }
+
+            // Ensure menu doesn't go below viewport (safety check)
+            if (finalY + menuHeight > viewportHeight) {
+                finalY = viewportHeight - menuHeight - 10;
+                console.log('Final adjustment to Y:', finalY);
+            }
+
+            // Ensure minimum spacing from edges
+            finalX = Math.max(10, finalX);
+            finalY = Math.max(10, finalY);
+
+            contextMenu.style.position = 'fixed';
+            contextMenu.style.left = finalX + 'px';
+            contextMenu.style.top = finalY + 'px';
+            // Keep maxHeight to allow scrolling when content exceeds viewport
+            contextMenu.style.maxHeight = menuMaxHeight + 'px';
+            contextMenu.style.overflowY = 'auto';
+            contextMenu.style.overflowX = 'hidden';
+            contextMenu.style.zIndex = '100000';
+
+            console.log('Final menu position:', { x: finalX, y: finalY, width: menuWidth, height: menuHeight });
+
+            currentTableElement = tableElement;
+        }
+
+        function updateContextMenuItems() {
+            // Update header with current status
+            const menuHeader = document.getElementById('menuHeader');
+            const canMerge = editor.can().mergeCells();
+            const canSplit = editor.can().splitCell();
+
+            let statusText = 'Table Actions';
+            if (canMerge) {
+                statusText = 'Multiple cells selected - can merge';
+            } else if (canSplit) {
+                statusText = 'Merged cell selected - can split';
+            }
+            menuHeader.textContent = statusText;
+
+            // Get all menu items
+            const items = contextMenu.querySelectorAll('.table-context-menu-item');
+
+            items.forEach(item => {
+                const action = item.getAttribute('data-action');
+                let canExecute = true;
+
+                switch (action) {
+                    case 'mergeCells':
+                        // Can only merge if multiple cells are selected
+                        canExecute = editor.can().mergeCells();
+                        break;
+                    case 'splitCell':
+                        // Can only split if in a merged cell
+                        canExecute = editor.can().splitCell();
+                        break;
+                    case 'deleteColumn':
+                    case 'deleteRow':
+                        // Check if deletion is possible
+                        canExecute = editor.isActive('table');
+                        break;
+                    case 'deleteTable':
+                        // Check if table deletion is possible
+                        canExecute = editor.isActive('table');
+                        break;
+                }
+
+                // Enable/disable the menu item
+                if (canExecute) {
+                    item.style.opacity = '1';
+                    item.style.pointerEvents = 'auto';
+                } else {
+                    item.style.opacity = '0.4';
+                    item.style.pointerEvents = 'none';
+                }
+            });
+        }
+
+        function hideContextMenu() {
+            contextMenu.style.display = 'none';
+            colorSubmenu.style.display = 'none';
+            fontColorSubmenu.style.display = 'none';
+            currentTableElement = null;
+        }
+
+        function showSubmenu(triggerElement) {
+            if (!triggerElement) {
+                console.log('No trigger element provided');
+                return;
+            }
+
+            // Determine which submenu to show based on data-submenu attribute
+            const submenuType = triggerElement.getAttribute('data-submenu');
+            let activeSubmenu = null;
+            if (submenuType === 'background-color') {
+                activeSubmenu = colorSubmenu;
+            } else if (submenuType === 'font-color') {
+                activeSubmenu = fontColorSubmenu;
+            } else {
+                console.log('Unknown submenu type:', submenuType);
+                return;
+            }
+
+            // Hide the other submenu
+            if (activeSubmenu === colorSubmenu) {
+                fontColorSubmenu.style.display = 'none';
+            } else {
+                colorSubmenu.style.display = 'none';
+            }
+
+            const menuRect = contextMenu.getBoundingClientRect();
+            const triggerRect = triggerElement.getBoundingClientRect();
+            const submenuHeight = 250; // Approximate height of color picker
+            const submenuWidth = 220;
+
+            console.log('showSubmenu called for:', submenuType);
+
+            // Ensure context menu is visible
+            if (window.getComputedStyle(contextMenu).display === 'none') {
+                console.log('Context menu is hidden, cannot show submenu');
+                return;
+            }
+
+            // Try to position submenu to the right of the context menu
+            let leftPos = (menuRect.right + 5);
+            let topPos = triggerRect.top;
+
+            // Check if submenu would go outside viewport on the right
+            const viewportWidth = window.innerWidth;
+            if (leftPos + submenuWidth > viewportWidth) {
+                // Position it to the left instead
+                leftPos = menuRect.left - submenuWidth - 5;
+                console.log('Positioning submenu on the left');
+            }
+
+            // Check if submenu would go outside viewport on the bottom
+            const viewportHeight = window.innerHeight;
+            const maxBottom = topPos + submenuHeight;
+            if (maxBottom > viewportHeight) {
+                // Adjust top position so it fits
+                topPos = Math.max(10, viewportHeight - submenuHeight - 10);
+                console.log('Adjusting top position to fit viewport');
+            }
+
+            // Also check if it goes above viewport
+            if (topPos < 10) {
+                topPos = 10;
+                console.log('Adjusting top position to top of viewport');
+            }
+
+            activeSubmenu.style.position = 'fixed';
+            activeSubmenu.style.left = leftPos + 'px';
+            activeSubmenu.style.top = topPos + 'px';
+            activeSubmenu.style.display = 'block';
+            activeSubmenu.style.zIndex = '100001';
+
+            // Set max height based on available space for scrollable content
+            const availableHeight = viewportHeight - topPos - 20;
+            const scrollableContent = activeSubmenu.querySelector('div:last-child');
+            if (scrollableContent) {
+                const maxContentHeight = Math.min(230, Math.max(150, availableHeight - 40)); // Subtract header height
+                scrollableContent.style.maxHeight = maxContentHeight + 'px';
+                scrollableContent.style.overflowY = 'auto';
+                scrollableContent.style.overflowX = 'hidden';
+
+                // Also set the submenu max-height to fit
+                activeSubmenu.style.maxHeight = (maxContentHeight + 40) + 'px';
+            }
+
+            console.log('Submenu positioned at:', { left: leftPos, top: topPos });
+        }
+
+        function hideSubmenu() {
+            if (submenuTimeout) {
+                clearTimeout(submenuTimeout);
+            }
+            submenuTimeout = setTimeout(() => {
+                colorSubmenu.style.display = 'none';
+                fontColorSubmenu.style.display = 'none';
+            }, 200);
+        }
+
+        // Store selection before opening menu
+        let preservedSelection = null;
+        let rightMouseButtonPressed = false;
+
+        // Capture selection on mousedown for right-clicks (before browser clears it)
+        document.addEventListener('mousedown', (e) => {
+            // Check for right mouse button (button 2) or ctrl/cmd + click (Mac)
+            if (e.button === 2 || (e.button === 0 && (e.ctrlKey || e.metaKey))) {
+                const target = e.target;
+                const cell = target.closest('td, th');
+                const table = target.closest('table');
+
+                if (table && cell) {
+                    rightMouseButtonPressed = true;
+                    // Capture selection IMMEDIATELY on mousedown, before browser clears it
+                    const selection = editor.state.selection;
+                    preservedSelection = {
+                        from: selection.from,
+                        to: selection.to,
+                    };
+
+                    console.log('Right mouse button down on table cell. Preserved selection:', preservedSelection);
+                    console.log('Selection range:', { from: selection.from, to: selection.to });
+                }
+            } else {
+                rightMouseButtonPressed = false;
+            }
+        }, true); // Use capture phase to intercept early
+
+        // Clear flag on mouseup to reset state
+        document.addEventListener('mouseup', () => {
+            // Only clear if context menu wasn't shown (i.e., not a right-click on table)
+            // This prevents clearing before contextmenu event fires
+            if (!contextMenu || contextMenu.style.display === 'none') {
+                // Don't clear here - let contextmenu handler handle it
+            }
+        }, true);
+
+        // Listen for right-clicks on tables
+        document.addEventListener('contextmenu', (e) => {
+            const target = e.target;
+            // Check if clicking on a table cell (td or th)
+            const cell = target.closest('td, th');
+            const table = target.closest('table');
+
+            if (table && cell && rightMouseButtonPressed) {
+                console.log('Context menu on table cell. Type:', cell.tagName.toLowerCase());
+                console.log('Using preserved selection from mousedown:', preservedSelection);
+
+                // If we didn't capture selection in mousedown, try to capture it now as fallback
+                if (!preservedSelection || (preservedSelection.from === preservedSelection.to && editor.state.selection.from !== editor.state.selection.to)) {
+                    const selection = editor.state.selection;
+                    preservedSelection = {
+                        from: selection.from,
+                        to: selection.to,
+                    };
+                    console.log('Fallback: Captured selection in contextmenu:', preservedSelection);
+                }
+
+                // Prevent browser from clearing selection
+                e.preventDefault();
+                e.stopPropagation();
+
+                // Immediately restore selection if it was cleared by browser
+                if (preservedSelection && preservedSelection.from !== preservedSelection.to) {
+                    const currentSelection = editor.state.selection;
+                    if (currentSelection.from === currentSelection.to || 
+                        currentSelection.from !== preservedSelection.from ||
+                        currentSelection.to !== preservedSelection.to) {
+                        // Browser cleared selection, restore it immediately
+                        console.log('Restoring selection immediately...');
+                        editor.commands.setTextSelection({
+                            from: preservedSelection.from,
+                            to: preservedSelection.to,
+                        });
+                    }
+                }
+
+                // Show menu with preserved selection
+                showContextMenu(e.clientX, e.clientY, table);
+                
+                // Reset flag
+                rightMouseButtonPressed = false;
+            } else {
+                hideContextMenu();
+                rightMouseButtonPressed = false;
+            }
+        }, true); // Use capture phase to intercept early
+
+        // Hide menu when clicking elsewhere, but not when right-clicking
+        document.addEventListener('click', (e) => {
+            // Don't hide if clicking inside the context menu or submenu
+            if (contextMenu.contains(e.target) || colorSubmenu.contains(e.target) || fontColorSubmenu.contains(e.target)) {
+                return;
+            }
+
+            // Hide the menu on any other click
+            hideContextMenu();
+            // Clear preserved selection and reset flag
+            preservedSelection = null;
+            rightMouseButtonPressed = false;
+        }, true);
+
+        // Handle context menu actions
+        contextMenu.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            // Check if it's a submenu trigger - let the submenu handler deal with it
+            const submenuTrigger = e.target.closest('.submenu-trigger');
+            if (submenuTrigger) {
+                // Don't process further - the submenu click handler will handle it
+                return;
+            }
+
+            // Check if it's a menu item
+            const menuItem = e.target.closest('.table-context-menu-item');
+            if (!menuItem) return;
+
+            // Don't execute disabled items
+            if (menuItem.style.opacity === '0.4' || menuItem.style.pointerEvents === 'none') {
+                return;
+            }
+
+            const action = menuItem.getAttribute('data-action');
+
+            try {
+                switch (action) {
+                    case 'addColumnBefore':
+                        editor.chain().focus().addColumnBefore().run();
+                        break;
+                    case 'addColumnAfter':
+                        editor.chain().focus().addColumnAfter().run();
+                        break;
+                    case 'deleteColumn':
+                        editor.chain().focus().deleteColumn().run();
+                        break;
+                    case 'addRowBefore':
+                        editor.chain().focus().addRowBefore().run();
+                        break;
+                    case 'addRowAfter':
+                        editor.chain().focus().addRowAfter().run();
+                        break;
+                    case 'deleteRow':
+                        editor.chain().focus().deleteRow().run();
+                        break;
+                    case 'deleteTable':
+                        editor.chain().focus().deleteTable().run();
+                        break;
+                    case 'mergeCells':
+                        try {
+                            console.log('Attempting to merge cells...');
+                            console.log('Preserved selection:', preservedSelection);
+                            console.log('Current selection:', editor.state.selection);
+                            console.log('Can merge cells:', editor.can().mergeCells());
+
+                            // Always try to restore from preserved selection if needed
+                            const currentSelection = editor.state.selection;
+                            const needsRestore = preservedSelection &&
+                                (currentSelection.from === currentSelection.to ||
+                                    currentSelection.from !== preservedSelection.from ||
+                                    currentSelection.to !== preservedSelection.to);
+
+                            if (needsRestore && preservedSelection) {
+                                console.log('Selection was lost or changed, restoring from preserved selection...');
+                                editor.commands.setTextSelection({
+                                    from: preservedSelection.from,
+                                    to: preservedSelection.to,
+                                });
+                                // Wait a tiny bit for selection to restore
+                                setTimeout(() => {
+                                    executeMerge();
+                                }, 10);
+                            } else {
+                                executeMerge();
+                            }
+
+                            function executeMerge() {
+                                const { from, to } = editor.state.selection;
+                                console.log('Executing merge with selection:', { from, to });
+                                console.log('Can merge now:', editor.can().mergeCells());
+
+                                if (from === to) {
+                                    console.log('No selection - cannot merge');
+                                    alert('Please select multiple cells first, then right-click to merge');
+                                } else if (!editor.can().mergeCells()) {
+                                    console.log('Cannot merge these cells');
+                                    alert('Cannot merge these cells. Please ensure you have selected multiple cells in a valid format (rectangular selection).');
+                                } else {
+                                    // Don't call focus() - preserve current selection
+                                    const result = editor.chain().mergeCells().run();
+                                    console.log('Merge result:', result);
+                                    console.log('Merge completed');
+                                }
+                            }
+                        } catch (error) {
+                            console.log('Error merging cells:', error);
+                            alert('Cannot merge these cells: ' + error.message);
+                        }
+                        break;
+                    case 'splitCell':
+                        try {
+                            // Don't call focus() - preserve current selection
+                            editor.chain().splitCell().run();
+                        } catch (error) {
+                            console.log('Cannot split cell (not a merged cell)');
+                        }
+                        break;
+                    case 'toggleHeader':
+                        // Don't call focus() - preserve current selection
+                        editor.chain().toggleHeaderCell().run();
+                        break;
+                }
+            } catch (error) {
+                console.error('Error executing table action:', error);
+            }
+
+            hideContextMenu();
+        });
+
+        // Setup submenu triggers (call after DOM is ready)
+        function setupSubmenuTriggers() {
+            const triggers = document.querySelectorAll('.submenu-trigger');
+            console.log('Found submenu triggers:', triggers.length);
+
+            triggers.forEach(trigger => {
+                trigger.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    console.log('Submenu trigger clicked');
+
+                    const submenuType = trigger.getAttribute('data-submenu');
+                    let currentSubmenu = submenuType === 'background-color' ? colorSubmenu : fontColorSubmenu;
+                    
+                    // Toggle submenu - if hidden, show it; if shown, keep it visible
+                    if (currentSubmenu.style.display === 'none' || !currentSubmenu.style.display) {
+                        console.log('Showing submenu:', submenuType);
+                        showSubmenu(trigger);
+                    }
+                });
+
+                trigger.addEventListener('mouseenter', () => {
+                    if (submenuTimeout) {
+                        clearTimeout(submenuTimeout);
+                    }
+                    // Show on hover too
+                    showSubmenu(trigger);
+                });
+
+                trigger.addEventListener('mouseleave', () => {
+                    // Don't hide immediately, delay it
+                    hideSubmenu();
+                });
+            });
+        }
+
+        // Keep submenu open when hovering over it
+        colorSubmenu.addEventListener('mouseenter', () => {
+            if (submenuTimeout) {
+                clearTimeout(submenuTimeout);
+            }
+        });
+
+        colorSubmenu.addEventListener('mouseleave', () => {
+            hideSubmenu();
+        });
+
+        // Keep font color submenu open when hovering over it
+        fontColorSubmenu.addEventListener('mouseenter', () => {
+            if (submenuTimeout) {
+                clearTimeout(submenuTimeout);
+            }
+        });
+
+        fontColorSubmenu.addEventListener('mouseleave', () => {
+            hideSubmenu();
+        });
+
+        // Handle clicks on submenu color items (background color)
+        colorSubmenu.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const colorItem = e.target.closest('.color-picker-item');
+            if (!colorItem) return;
+
+            const color = colorItem.getAttribute('data-color');
+            console.log('Applying color to cells:', color);
+
+            try {
+                // Apply background color to cells
+                if (color === 'transparent' || color === '#ffffff') {
+                    // Remove background color by setting it to null
+                    editor.commands.updateAttributes('tableCell', { backgroundColor: null });
+                    editor.commands.updateAttributes('tableHeader', { backgroundColor: null });
+                } else {
+                    // Set background color
+                    editor.commands.updateAttributes('tableCell', { backgroundColor: color });
+                    editor.commands.updateAttributes('tableHeader', { backgroundColor: color });
+                }
+                console.log('Color applied successfully');
+            } catch (error) {
+                console.error('Error applying color:', error);
+            }
+
+            hideContextMenu();
+        });
+
+        // Handle clicks on font color submenu items
+        fontColorSubmenu.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const colorItem = e.target.closest('.color-picker-item');
+            if (!colorItem) return;
+
+            const color = colorItem.getAttribute('data-color');
+            console.log('Applying font color:', color);
+
+            try {
+                // Apply font color using Tiptap's Color extension
+                if (color === '#000000' || color === 'transparent') {
+                    // Set to default black or remove color
+                    editor.chain().focus().setColor('#000000').run();
+                } else {
+                    // Set font color
+                    editor.chain().focus().setColor(color).run();
+                }
+                console.log('Font color applied successfully');
+            } catch (error) {
+                console.error('Error applying font color:', error);
+            }
+
+            hideContextMenu();
+        });
+
+        // Debounce content updates to prevent interfering with typing
+        let contentUpdateTimeout;
+        function debounceContentUpdate() {
+            clearTimeout(contentUpdateTimeout);
+            contentUpdateTimeout = setTimeout(() => {
+                sendContentToFlutter();
+            }, 300); // Wait 300ms after user stops typing
+        }
+
+        // Send content to Flutter
+        function sendContentToFlutter() {
+            const content = getHTMLWithStyles();
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'contentChange',
+                    content: content,
+                    timestamp: Date.now()
+                }, TARGET_ORIGIN);
+            }
+        }
+
+        // Function to get HTML with preserved styles
+        function getHTMLWithStyles() {
+            // Get the raw HTML from the DOM element
+            const element = document.querySelector('#editor');
+            const clone = element.cloneNode(true);
+            
+            // Remove temporary classes and Tiptap helper elements
+            const allElements = clone.querySelectorAll('*');
+            allElements.forEach((el) => {
+                // Remove temporary classes
+                if (el.classList.contains('column-resize-dragging')) {
+                    el.classList.remove('column-resize-dragging');
+                }
+                // Remove selectedCell class to get normal cells
+                if (el.classList.contains('selectedCell')) {
+                    el.classList.remove('selectedCell');
+                }
+                // Keep the background colors for cells
+                if ((el.tagName === 'TD' || el.tagName === 'TH') && el.style.backgroundColor) {
+                    // Keep the inline style for background color
+                    console.log('Preserving background color:', el.style.backgroundColor);
+                }
+                // Remove column resize handles
+                if (el.classList.contains('column-resize-handle')) {
+                    el.remove();
+                }
+                // Remove ProseMirror widgets (interactive elements)
+                if (el.classList.contains('ProseMirror-widget')) {
+                    el.remove();
+                }
+                // Remove table controls
+                if (el.classList.contains('table-add-control')) {
+                    el.remove();
+                }
+                // Remove table-wrapper, keep only the table
+                if (el.classList.contains('table-wrapper')) {
+                    // Replace wrapper with its table child
+                    const table = el.querySelector('table');
+                    if (table) {
+                        el.parentNode.replaceChild(table, el);
+                    }
+                }
+            });
+            
+            // Copy all styles and attributes from original tables to cloned tables
+            const originalTables = element.querySelectorAll('table');
+            const clonedTables = clone.querySelectorAll('table');
+            
+            originalTables.forEach((originalTable, index) => {
+                const clonedTable = clonedTables[index];
+                if (clonedTable) {
+                    // Copy table styles
+                    const computedStyle = window.getComputedStyle(originalTable);
+                    const width = computedStyle.width;
+                    if (width && width !== 'auto') {
+                        clonedTable.setAttribute('style', `width: ${width};`);
+                        console.log(`Added style to table ${index}: width: ${width}`);
+                    }
+                    
+                    // Copy styles from colgroup elements
+                    const originalColgroups = originalTable.querySelectorAll('colgroup col');
+                    const clonedColgroups = clonedTable.querySelectorAll('colgroup col');
+                    originalColgroups.forEach((originalCol, colIndex) => {
+                        const clonedCol = clonedColgroups[colIndex];
+                        if (clonedCol) {
+                            const colStyle = window.getComputedStyle(originalCol);
+                            const colWidth = colStyle.width;
+                            if (colWidth && colWidth !== 'auto') {
+                                clonedCol.setAttribute('style', `width: ${colWidth};`);
+                                console.log(`Added style to col ${index}: width: ${colWidth}`);
+                            }
+                        }
+                    });
+
+                    // Copy background colors from original cells to cloned cells
+                    const originalCells = originalTable.querySelectorAll('td, th');
+                    const clonedCells = clonedTable.querySelectorAll('td, th');
+                    originalCells.forEach((originalCell, cellIndex) => {
+                        const clonedCell = clonedCells[cellIndex];
+                        if (clonedCell) {
+                            const bgColor = originalCell.style.backgroundColor ||
+                                window.getComputedStyle(originalCell).backgroundColor;
+
+                            // Only set if it's not the default (white or transparent)
+                            if (bgColor && bgColor !== 'rgba(0, 0, 0, 0)' &&
+                                bgColor !== 'transparent' && bgColor !== '#ffffff' &&
+                                bgColor !== 'rgb(255, 255, 255)') {
+                                const existingStyle = clonedCell.getAttribute('style') || '';
+                                clonedCell.setAttribute('style', existingStyle + `background-color: ${bgColor};`);
+                                console.log(`Added background color to cell ${cellIndex}: ${bgColor}`);
+                            }
+                        }
+                    });
+                }
+            });
+            
+            console.log('Final HTML with styles:', clone.innerHTML);
+            return clone.innerHTML;
+        }
+
+        // Send content to delta_renderer.html
+        function sendContentToDeltaRenderer() {
+            const content = getHTMLWithStyles();
+            // Send to delta_renderer if it exists
+            const deltaRenderer = window.open('delta_renderer.html', '_blank');
+            if (deltaRenderer) {
+                // Wait for the window to load, then send content
+                deltaRenderer.addEventListener('load', function () {
+                    deltaRenderer.postMessage(content, '*');
+                });
+            }
+        }
+
+
+        // Send selection to Flutter
+        function sendSelectionToFlutter() {
+            const { from, to } = editor.state.selection;
+            const selectedText = editor.state.doc.textBetween(from, to);
+            const isInTable = editor.isActive('table');
+            
+            // Check active marks and formats
+            const isBold = editor.isActive('bold');
+            const isItalic = editor.isActive('italic');
+            const isUnderline = editor.isActive('underline');
+            const isStrike = editor.isActive('strike');
+            const isCode = editor.isActive('code');
+            const isBlockquote = editor.isActive('blockquote');
+            
+            // Check heading level
+            let currentHeader = 0;
+            for (let level = 1; level <= 6; level++) {
+                if (editor.isActive('heading', { level: level })) {
+                    currentHeader = level;
+                    break;
+                }
+            }
+            
+            // Check list type
+            let currentList = 'none';
+            if (editor.isActive('bulletList')) {
+                currentList = 'bullet';
+            } else if (editor.isActive('orderedList')) {
+                currentList = 'ordered';
+            }
+
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'selectionChange',
+                    selection: { from, to },
+                    selectedText: selectedText,
+                    isInTable: isInTable,
+                    isBold: isBold,
+                    isItalic: isItalic,
+                    isUnderline: isUnderline,
+                    isStrike: isStrike,
+                    isCode: isCode,
+                    isBlockquote: isBlockquote,
+                    currentHeader: currentHeader,
+                    currentList: currentList,
+                    timestamp: Date.now()
+                }, TARGET_ORIGIN);
+            }
+        }
+
+        // Listen for messages from Flutter
+        window.addEventListener('message', function (event) {
+            // Security: Verify origin to prevent XSS attacks
+            // Only accept messages from the same origin (parent Flutter app)
+            if (event.origin !== TARGET_ORIGIN) {
+                console.warn('Rejected message from unauthorized origin:', event.origin);
+                return;
+            }
+            
+            console.log('Message received:', event);
+            console.log('Event source:', event.source);
+            console.log('Event origin:', event.origin);
+            console.log('Event data:', event.data);
+            console.log('Event data type:', typeof event.data);
+
+            try {
+                let data = event.data;
+
+                // Handle both string and object data
+                if (typeof data === 'string') {
+                    try {
+                        data = JSON.parse(data);
+                    } catch (e) {
+                        console.log('Data is not JSON, treating as plain string');
+                        return;
+                    }
+                }
+
+                console.log('Parsed data:', data);
+                console.log('Data action:', data.action);
+
+                if (!data.action) {
+                    console.log('No action found in data');
+                    return;
+                }
+
+                switch (data.action) {
+                    case 'format':
+                        console.log('Handling format command:', data);
+                        handleFormatCommand(data);
+                        break;
+                    case 'insertTable':
+                        console.log('Handling insertTable command:', data);
+                        handleInsertTable(data);
+                        break;
+                    case 'addTableRow':
+                        console.log('Handling addTableRow command');
+                        handleAddTableRow();
+                        break;
+                    case 'addTableColumn':
+                        console.log('Handling addTableColumn command');
+                        handleAddTableColumn();
+                        break;
+                    case 'removeTableRow':
+                        console.log('Handling removeTableRow command');
+                        handleRemoveTableRow();
+                        break;
+                    case 'removeTableColumn':
+                        console.log('Handling removeTableColumn command');
+                        handleRemoveTableColumn();
+                        break;
+                    default:
+                        console.log('Unknown action:', data.action);
+                }
+            } catch (error) {
+                console.error('Error handling Flutter message:', error);
+                console.error('Error stack:', error.stack);
+            }
+        });
+
+        function handleFormatCommand(data) {
+            const { format, value } = data;
+           
+
+            switch (format) {
+                case 'bold':
+                    editor.chain().focus().toggleBold().run();
+                    break;
+                case 'italic':
+                    editor.chain().focus().toggleItalic().run();
+                    break;
+                case 'underline':
+                    editor.chain().focus().toggleUnderline().run();
+                    break;
+                case 'strike':
+                    editor.chain().focus().toggleStrike().run();
+                    break;
+                case 'code':
+                    editor.chain().focus().toggleCode().run();
+                    break;
+                case 'heading':
+                    editor.chain().focus().toggleHeading({ level: value || 1 }).run();
+                    break;
+                case 'list':
+                case 'bulletList':
+                    console.log('Toggling bullet list...');
+                    console.log('Editor can toggle bullet list:', editor.can().toggleBulletList());
+                    console.log('Is currently in bullet list:', editor.isActive('bulletList'));
+                    editor.chain().focus().toggleBulletList().run();
+                    console.log('After toggle - is in bullet list:', editor.isActive('bulletList'));
+                    break;
+                case 'splitListItem':
+                    editor.chain().focus().splitListItem('listItem').run();
+                    break;
+                case 'sinkListItem':
+                    editor.chain().focus().sinkListItem('listItem').run();
+                    break;
+                case 'liftListItem':
+                    editor.chain().focus().liftListItem('listItem').run();
+                    break;
+                case 'orderedList':
+                    editor.chain().focus().toggleOrderedList().run();
+
+                    break;
+                case 'blockquote':
+                    editor.chain().focus().toggleBlockquote().run();
+                    break;
+                case 'fontSize':
+                    handleFontSizeChange(value);
+                    break;
+                case 'clean':
+                    editor.chain().focus().clearNodes().unsetAllMarks().run();
+                    break;
+            }
+            
+            // Always send selection update after any format command
+            // This ensures the toolbar state updates immediately
+            setTimeout(() => {
+                sendSelectionToFlutter();
+            }, 50); // Small delay to ensure Tiptap has updated the state
+        }
+
+        // Font size management
+        let currentFontSize = 12; // Default font size
+
+        function handleFontSizeChange(action) {
+        
+            if (action === 'increase') {
+                currentFontSize += 1;
+            } else if (action === 'decrease') {
+                currentFontSize = Math.max(8, currentFontSize - 1); // Minimum 8px
+            }
+            
+            console.log('Font size changed to:', currentFontSize + 'px');
+            
+            // Apply font size to current selection
+            editor.chain().focus().setFontSize(currentFontSize + "px").run();
+        }
+
+        function handleInsertTable(data) {
+            const rows = data.rows || 3;
+            const cols = data.cols || 3;
+
+            try {
+                editor.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run();
+                console.log(`Table inserted: ${rows}x${cols}`);
+                // Add controls to the new table after a brief delay
+                setTimeout(() => checkAndAddControls(), 100);
+            } catch (error) {
+                console.error('Error inserting table:', error);
+            }
+        }
+
+        function handleAddTableRow() {
+            if (editor.isActive('table')) {
+                editor.chain().focus().addRowAfter().run();
+                console.log('Row added');
+            } else {
+                console.log('Not in a table - cannot add row');
+            }
+        }
+
+        function handleAddTableColumn() {
+            if (editor.isActive('table')) {
+                editor.chain().focus().addColumnAfter().run();
+                console.log('Column added');
+            } else {
+                console.log('Not in a table - cannot add column');
+            }
+        }
+
+        function handleRemoveTableRow() {
+            if (editor.isActive('table')) {
+                editor.chain().focus().deleteRow().run();
+                console.log('Row removed');
+            } else {
+                console.log('Not in a table - cannot remove row');
+            }
+        }
+
+        function handleRemoveTableColumn() {
+            if (editor.isActive('table')) {
+                editor.chain().focus().deleteColumn().run();
+                console.log('Column removed');
+            } else {
+                console.log('Not in a table - cannot remove column');
+            }
+        }
+
+
+
+        window.testSplitListItem = function () {
+            console.log('Testing split list item');
+            editor.chain().focus().splitListItem('listItem').run();
+        };
+
+        window.testSinkListItem = function () {
+            console.log('Testing sink list item');
+            editor.chain().focus().sinkListItem('listItem').run();
+        };
+
+        window.testLiftListItem = function () {
+            console.log('Testing lift list item');
+            editor.chain().focus().liftListItem('listItem').run();
+        };
+
+        // Function to send content to delta_renderer.html
+        window.sendToDeltaRenderer = function () {
+            console.log('Sending content to delta_renderer.html');
+            sendContentToDeltaRenderer();
+        };
+
+        // Test functions for font size
+        window.testIncreaseFontSize = function () {
+            console.log('Testing increase font size');
+            handleFontSizeChange('increase');
+        };
+
+        window.testDecreaseFontSize = function () {
+            console.log('Testing decrease font size');
+            handleFontSizeChange('decrease');
+        };
+
+        // Test function to compare HTML methods
+        window.testHTMLMethods = function () {
+            console.log('=== HTML Comparison ===');
+            console.log('editor.getHTML() (cleaned):');
+            console.log(editor.getHTML());
+            console.log('\ngetHTMLWithStyles() (with styles):');
+            console.log(getHTMLWithStyles());
+        };
+
+        // Alternative method to get HTML with all attributes preserved
+        window.getHTMLWithAllAttributes = function () {
+            const element = document.querySelector('#editor');
+            const clone = element.cloneNode(true);
+            
+            // Force preservation of all attributes
+            const walker = document.createTreeWalker(
+                clone,
+                NodeFilter.SHOW_ELEMENT,
+                null,
+                false
+            );
+            
+            let node;
+            while (node = walker.nextNode()) {
+                // Ensure all attributes are preserved
+                if (node.attributes) {
+                    for (let attr of node.attributes) {
+                        console.log(`Element ${node.tagName} has attribute ${attr.name}: ${attr.value}`);
+                    }
+                }
+            }
+            
+            return clone.innerHTML;
+        };
+
+        // Test function to check table dimensions
+        window.testTableDimensions = function () {
+            console.log('=== Table Dimensions Test ===');
+            const element = document.querySelector('#editor');
+            const tables = element.querySelectorAll('table');
+            
+            tables.forEach((table, index) => {
+                console.log(`Table ${index}:`);
+                console.log('  - Computed width:', window.getComputedStyle(table).width);
+                console.log('  - Style attribute:', table.getAttribute('style'));
+                console.log('  - Client width:', table.clientWidth + 'px');
+                console.log('  - Offset width:', table.offsetWidth + 'px');
+                console.log('  - outerHTML:', table.outerHTML);
+            });
+        };
+
+
+        // Make editor globally available for debugging
+        window.tiptapEditor = editor;
+
+        console.log('Tiptap editor initialized successfully');
+
+        // Add focus/blur listeners to track active cell
+        const editorElement = document.querySelector('#editor');
+        if (editorElement) {
+            // Use event delegation to handle focus on table cells
+            editorElement.addEventListener('focusin', (e) => {
+                const cell = e.target.closest('td, th');
+                if (cell) {
+                    // Remove active class from all cells
+                    const allCells = document.querySelectorAll('#editor table td, #editor table th');
+                    allCells.forEach(c => {
+                        c.classList.remove('active-cell');
+                        c.removeAttribute('data-active');
+                    });
+                    // Add active class to focused cell
+                    cell.classList.add('active-cell');
+                    cell.setAttribute('data-active', 'true');
+                }
+            }, true);
+
+            // Also handle focus changes via ProseMirror selection
+            editor.on('selectionUpdate', () => {
+                setTimeout(() => updateSelectedCells(editor), 10);
+            });
+
+            // Handle focus events on the editor itself
+            editorElement.addEventListener('focus', () => {
+                setTimeout(() => updateSelectedCells(editor), 10);
+            }, true);
+        }
+
+        // Setup submenu triggers after everything is loaded
+        setupSubmenuTriggers();
+
+        // Expose showSubmenu for testing
+        window.showColorSubmenu = function () {
+            const trigger = document.querySelector('.submenu-trigger');
+            if (trigger) {
+                showSubmenu(trigger);
+            }
+        };
+
+        // Fix iframe scroll blocking: allow parent page to scroll when editor has no overflow
+        let editorHasOverflow = false;
+        let lastScrollTop = 0;
+        
+        function checkEditorOverflow() {
+            const editorElement = document.querySelector('.ProseMirror');
+            if (editorElement) {
+                const currentScrollTop = editorElement.scrollTop;
+                const scrollHeight = editorElement.scrollHeight;
+                const clientHeight = editorElement.clientHeight;
+                const hasOverflow = scrollHeight > clientHeight;
+                
+                if (hasOverflow !== editorHasOverflow) {
+                    editorHasOverflow = hasOverflow;
+                    
+                    window.parent.postMessage({
+                        type: 'editor-overflow-changed',
+                        hasOverflow: hasOverflow
+                    }, TARGET_ORIGIN);
+                }
+            }
+        }
+        
+        // Handle wheel events to manually scroll parent when editor can't scroll
+        document.addEventListener('wheel', function(e) {
+            // Don't interfere with context menu or submenu scrolling
+            const target = e.target;
+            if (target) {
+                const isContextMenu = target.closest('.table-context-menu') !== null;
+                const isSubmenu = target.closest('.table-context-submenu') !== null;
+                if (isContextMenu || isSubmenu) {
+                    // Allow normal scrolling for context menus
+                    return;
+                }
+            }
+            
+            const editorElement = document.querySelector('.ProseMirror');
+            if (!editorElement) return;
+            
+            const currentScrollTop = editorElement.scrollTop;
+            const scrollHeight = editorElement.scrollHeight;
+            const clientHeight = editorElement.clientHeight;
+            const maxScrollTop = scrollHeight - clientHeight;
+            
+            // Check if we're at the boundaries
+            const atTop = currentScrollTop <= 2;
+            const atBottom = currentScrollTop >= maxScrollTop - 2;
+            
+            // Check if editor has no overflow at all
+            const noOverflow = scrollHeight <= clientHeight + 5;
+            
+            // If we should pass scroll to parent, manually scroll the parent window
+            const shouldPassToParent = 
+                noOverflow || 
+                (atTop && e.deltaY < 0) || 
+                (atBottom && e.deltaY > 0);
+            
+            if (shouldPassToParent) {
+                console.log('Iframe: Passing scroll to parent', { 
+                    deltaY: e.deltaY, 
+                    noOverflow, 
+                    atTop, 
+                    atBottom 
+                });
+                
+                // Cancel the event on the iframe
+                e.preventDefault();
+                e.stopPropagation();
+                
+                // Tell parent to scroll
+                window.parent.postMessage({
+                    type: 'scroll-request',
+                    deltaY: e.deltaY,
+                    shouldPass: true
+                }, TARGET_ORIGIN);
+                
+                return false;
+            }
+        }, { passive: false });
+        
+        // Check overflow periodically
+        setInterval(checkEditorOverflow, 500);
+        
+        // Also check on content changes
+        editor.on('update', checkEditorOverflow);
+
+    </script>
+</body>
+
+</html>

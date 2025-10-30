@@ -7,44 +7,125 @@
     <title>Document</title>
 
 
-       <!-- Quill.js CSS -->
-       <link href="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.snow.css" rel="stylesheet">
-
     
-       <!-- Quill Better Table CSS -->
-       <link href="https://cdn.jsdelivr.net/npm/quill-table-better@1/dist/quill-table-better.css" rel="stylesheet">
+
     <style>
-        table,
-        td,
-        th {
-            border: 1px solid black;
+        :root {
+    --white: #fff;
+    --black: #2e2b29;
+    --black-contrast: #110f0e;
+    --gray-1: rgba(61, 37, 20, .05);
+    --gray-2: rgba(61, 37, 20, .08);
+    --gray-3: rgba(61, 37, 20, .12);
+    --gray-4: rgba(53, 38, 28, .3);
+    --gray-5: rgba(28, 25, 23, .6);
+    --green: #22c55e;
+    --purple: #6a00f5;
+    --purple-contrast: #5800cc;
+    --purple-light: rgba(88, 5, 255, .05);
+    --yellow-contrast: #facc15;
+    --yellow: rgba(250, 204, 21, .4);
+    --yellow-light: #fffae5;
+    --red: #ff5c33;
+    --red-light: #ffebe5;
+    --shadow: 0px 12px 33px 0px rgba(0, 0, 0, .06), 0px 3.618px 9.949px 0px rgba(0, 0, 0, .04);
+}
+        .tiptap {
+            :first-child {
+                margin-top: 0;
+            }
+
+            blockquote {
+                border-left: 3px solid var(--gray-3);
+                margin: 1.5rem 0;
+                padding-left: 1rem;
+            }
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        .ProseMirror {
+            min-height: 300px;
+
+
+            outline: none;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+
+
+        /* Table styles */
+        .ProseMirror table {
             border-collapse: collapse;
-
-        }
-       
-.ql-editor ol li {
-    list-style-type: decimal;
-    padding-left: 0;
-}
-
-.ql-editor ul li {
-    list-style-type: disc;
-    padding-left: 0;
-    margin: 0;
-}
-
-.ql-editor ul {
-    margin: 0;
-}
-
-        table tbody tr td p {
+            table-layout: fixed;
+            width: 100%;
             margin: 0;
-            padding: 0;
+            overflow: hidden;
         }
 
-        p {
+        .ProseMirror table td,
+        .ProseMirror table th {
+            min-width: 1em;
+            border: 1px solid #ced4da;
+            padding: 3px 5px;
+            vertical-align: top;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .ProseMirror table th {
+            font-weight: bold;
+            text-align: left;
+            background-color: #f1f3f4;
+        }
+
+        .ProseMirror table .selectedCell:after {
+            z-index: 2;
+            position: absolute;
+            content: "";
+            left: 0;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            background: rgba(200, 200, 255, 0.4);
+            pointer-events: none;
+        }
+
+        .ProseMirror table .column-resize-handle {
+            position: absolute;
+            right: -2px;
+            top: 0;
+            bottom: -2px;
+            width: 4px;
+            background-color: #adf;
+            pointer-events: none;
+        }
+
+        .ProseMirror table p {
             margin: 0;
-            padding: 0;
+        }
+
+        /* List styles */
+        .ProseMirror ul,
+        .ProseMirror ol {
+            padding-left: 1.5rem;
+        }
+
+        .ProseMirror li {
+            margin: 0.25rem 0;
+        }
+
+        .ProseMirror ul li {
+            list-style-type: disc;
+        }
+
+        .ProseMirror ol li {
+            list-style-type: decimal;
         }
     </style>
 </head>
@@ -52,36 +133,130 @@
 <body>
 
 
-    <div id="viewer" class="ql-editor"></div>
+    <div id="editor" class="ProseMirror"></div>
 
-    <script src="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/quill-table-better@1/dist/quill-table-better.js"></script>
-    <script>
-        // Register the module just like in the editor
-        Quill.register({
-            'modules/better-table': QuillTableBetter
-        }, true);
+    <script type="module">
+        import { Editor } from 'https://esm.sh/@tiptap/core'
+        import StarterKit from 'https://esm.sh/@tiptap/starter-kit@2.1.13'
+        import Underline from 'https://esm.sh/@tiptap/extension-underline@2.1.13'
+        import TextStyle from 'https://esm.sh/@tiptap/extension-text-style@2.1.13'
+        import FontSize from 'https://esm.sh/@tiptap/extension-font-size'
+        import Table from 'https://esm.sh/@tiptap/extension-table@2.1.13'
+        import TableRow from 'https://esm.sh/@tiptap/extension-table-row@2.1.13'
+        import TableCell from 'https://esm.sh/@tiptap/extension-table-cell@2.1.13'
+        import TableHeader from 'https://esm.sh/@tiptap/extension-table-header@2.1.13'
 
-       
+        let editor;
 
+        // Initialize Tiptap editor (display-only mode)
+        editor = new Editor({
+            element: document.querySelector('#editor'),
+            extensions: [
+                StarterKit,
+                Underline,
+                TextStyle,
+                FontSize,
+                Table.configure({
+                    resizable: true,
+                    HTMLAttributes: {
+                        style: null, // Preserve style attributes
+                    },
+                }),
+                TableRow.configure({
+                    HTMLAttributes: {
+                        style: null,
+                    },
+                }),
+                TableHeader.configure({
+                    HTMLAttributes: {
+                        style: null,
+                        colwidth: null,
+                    },
+                }),
+                TableCell.configure({
+                    HTMLAttributes: {
+                        style: null,
+                        colwidth: null,
+                    },
+                }),
+            ],
+            content: '',
+            editable: false, // Read-only mode for displaying content
+            parseOptions: {
+                preserveWhitespace: 'full',
+            },
+        });
+
+        // Listen for messages from test_tiptap.html
         window.addEventListener('message', function (event) {
-            // Only process messages from the parent window (Flutter)
-            if (event.source !== window.parent) {
+            // Only process messages from the parent window (Flutter) or test_tiptap.html
+            if (event.source !== window.parent && event.source !== window) {
                 return;
             }
-            console.log('event.data: ', event.data);
+            
+            console.log('Content received in delta_renderer:', event.data);
 
             try {
-                document.getElementById('viewer').innerHTML = event.data;
+                let content = event.data;
+                
+                // Handle different message formats
+                if (typeof content === 'object' && content.content) {
+                    // Message from Flutter with content property
+                    content = content.content;
+                } else if (typeof content === 'string') {
+                    // Direct HTML string
+                    content = content;
+                } else {
+                    console.log('Unknown content format:', typeof content);
+                    return;
+                }
+
+                // Set content directly in the DOM to preserve all attributes
+                const editorElement = document.querySelector('#editor');
+                
+                // Parse the HTML string to preserve all attributes
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = content;
+                
+                // Remove temporary classes and Tiptap helper elements
+                const allElements = tempDiv.querySelectorAll('*');
+                allElements.forEach((el) => {
+                    // Remove temporary classes
+                    if (el.classList.contains('column-resize-dragging')) {
+                        el.classList.remove('column-resize-dragging');
+                    }
+                    // Remove column resize handles
+                    if (el.classList.contains('column-resize-handle')) {
+                        el.remove();
+                    }
+                    // Remove ProseMirror widgets (interactive elements)
+                    if (el.classList.contains('ProseMirror-widget')) {
+                        el.remove();
+                    }
+                });
+                
+                // Replace the editor content with the parsed HTML
+                editorElement.innerHTML = '';
+                while (tempDiv.firstChild) {
+                    editorElement.appendChild(tempDiv.firstChild);
+                }
+                
+                console.log('Content updated in delta_renderer (preserving all attributes)');
+                
             } catch (e) {
-                // Handle plain string messages
-               
+                console.error('Error setting content:', e);
             }
         });
-        // Create a Quill instance in read-only mode
-        
-        // Load your saved Delta
 
+        // Optional: Listen for content changes (for debugging only)
+        editor.on('update', ({ editor }) => {
+            console.log('Editor content updated:', editor.getHTML());
+        });
+
+        // Make editor globally available for debugging
+        window.tiptapEditor = editor;
+
+        console.log('Display-only Tiptap editor initialized successfully');
     </script>
 
 
